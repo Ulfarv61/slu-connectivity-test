@@ -1,0 +1,20 @@
+name: SLU connectivity check
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check HTTP reachability without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if code=$(curl -q --proto '=https' --silent --connect-timeout 8 --max-time 15 --output /dev/null --write-out '%{http_code}' --header 'X-Api-Version: 1.5' 'https://api.artdatabanken.se/species-observation-system/v1/api/ApiInfo'); then
+            [[ "$code" =~ ^[1-5][0-9][0-9]$ ]] || exit 1
+            printf 'HTTP %s\n' "$code"
+          else
+            printf '%s\n' 'No HTTP response'
+            exit 1
+          fi
